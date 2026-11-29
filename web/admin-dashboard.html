@@ -27,11 +27,11 @@
             <h2 id="judul-ringkasan">Ringkasan Hari Ini</h2>
             <dl>
                 <dt>Sedang dipanggil</dt>
-                <dd>A003</dd>
+                <dd id="ringkas-dipanggil">—</dd>
                 <dt>Menunggu</dt>
-                <dd>2</dd>
+                <dd id="ringkas-menunggu">0</dd>
                 <dt>Selesai</dt>
-                <dd>2</dd>
+                <dd id="ringkas-selesai">0</dd>
             </dl>
         </section>
         <section aria-labelledby="judul-aksi">
@@ -121,6 +121,37 @@ gulir ini dapat dicapai dan digulir dengan keyboard.-->
             Data sungguhan masuk pada Minggu 10 dan Minggu 11.
         </p>
     </footer>
+    <form id="form-panggil" action="#daftar-antrean" method="post">
+        <button type="submit" id="tombol-panggil">Panggil Antrean Berikutnya</button>
+    </form>
+    <p id="berikutnya">Belum ada antrean yang menunggu.</p>
+    <p class="pesan-galat" role="alert" id="pesan-aksi"></p>
+    </section>
+    <section id="daftar-antrean" aria-labelledby="judul-daftar">
+        <h2 id="judul-daftar">Daftar Antrean</h2>
+        <!--
+Pembungkus agar tabel dapat digulir menyamping di layar sempit tanpa
+mendorong lebar halaman. role="region" + tabindex="0" membuat area
+gulir ini dapat dicapai dan digulir dengan keyboard.
+-->
+        <div class="tabel-gulir" role="region" aria-label="Tabel daftar antrean" tabindex="0">
+            <table>
+                <caption>Antrean hari ini, urut dari yang terawal.</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Nomor</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Dibuat</th>
+                        <th scope="col">Dipanggil</th>
+                        <th scope="col">Selesai</th>
+                        <th scope="col">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody id="isi-antrean">
+                    <tr>
+                        <td colspan="6">Belum ada antrean.</td>
+                    </tr>
+                </tbody>
 </body>
 
 </html>
