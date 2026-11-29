@@ -1,4 +1,9 @@
 services:
+  # --------------------------------------------------------------------------
+  # Database. Schema-nya belum ada — itu pekerjaan Minggu 10.
+  # Untuk sekarang container ini hanya perlu hidup dan siap menerima koneksi.
+  # --------------------------------------------------------------------------
+
   mysql:
     image: mysql:8.0
     container_name: queueapp-mysql
@@ -14,29 +19,38 @@ services:
       - mysql_data:/var/lib/mysql
     networks:
       - queueapp
+# --------------------------------------------------------------------------
+# API. Minggu 01 masih placeholder Node tanpa dependency.
+# Express masuk pada Minggu 09, koneksi MySQL pada Minggu 10.
+# --------------------------------------------------------------------------
 
-  server:
-    image: node:20-alpine
-    container_name: queueapp-server
-    restart: unless-stopped
-    working_dir: /app
-    command: node placeholder.js
-    environment:
-      NODE_ENV: ${NODE_ENV}
-      PORT: 3000
-      DB_HOST: ${DB_HOST}
-      DB_PORT: 3306
-      DB_NAME: ${DB_NAME}
-      DB_USER: ${DB_USER}
-      DB_PASSWORD: ${DB_PASSWORD}
-    ports:
-      - "${SERVER_PORT}:3000"
-    volumes:
-      - ./server:/app
-    depends_on:
-      - mysql
-    networks:
-      - queueapp
+server:
+  image: node:20-alpine
+  container_name: queueapp-server
+  restart: unless-stopped
+  working_dir: /app
+  command: node placeholder.js
+  environment:
+    NODE_ENV: ${NODE_ENV}
+    PORT: 3000
+    DB_HOST: ${DB_HOST}
+    DB_PORT: 3306
+    DB_NAME: ${DB_NAME}
+    DB_USER: ${DB_USER}
+    DB_PASSWORD: ${DB_PASSWORD}
+  ports:
+    - "${SERVER_PORT}:3000"
+  volumes:
+    # Bind mount: file di folder server/ langsung terbaca di dalam container.
+    - ./server:/app
+  depends_on:
+    - mysql
+  networks:
+    - queueapp
+  # --------------------------------------------------------------------------
+  # Client. Minggu 01 masih HTML statis yang dilayani nginx.
+  # Vite masuk pada Minggu 06 dan akan menggantikan konfigurasi ini.
+  # --------------------------------------------------------------------------
 
   web:
     image: nginx:alpine
@@ -55,5 +69,5 @@ volumes:
   mysql_data: {}
 
 networks:
-  queueapp:
-    driver: bridge
+queueapp:
+driver: bridge
