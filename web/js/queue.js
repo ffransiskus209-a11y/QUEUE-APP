@@ -58,11 +58,12 @@ export function summary() {
     waiting: hitung(STATUS.WAITING),
     called: hitung(STATUS.CALLED),
     completed: hitung(STATUS.COMPLETED),
+    total: state.queues.length,
   };
 }
 /* ---- Mengubah state ------------------------------------------------------
 Setiap fungsi ubah mengembalikan salah satu dari dua bentuk:
-{ ok: true,  queue: {...} }
+{ ok: true, queue: {...} }
 { ok: false, code: 'KODE_KESALAHAN', message: 'penjelasan' }
 Bentuk ini sengaja menyerupai response API pada PRD 31, supaya kode
 tampilan yang menanganinya sekarang tidak perlu ditulis ulang ketika
@@ -77,11 +78,9 @@ satu tempat yang memegang hitungan berarti nomor tidak mungkin kembar. */
 const AWALAN = "A";
 const PANJANG_DIGIT = 3;
 /* Mengubah angka menjadi nomor antrean yang terbaca.
-1    
-42   
-→  A001
-→  A042
-1234 →  A1234   (lewat 999 nomor tetap benar, hanya lebih panjang;
+1 → A001
+42 → A042
+1234 → A1234 (lewat 999 nomor tetap benar, hanya lebih panjang;
 lebih baik lebih panjang daripada berulang) */
 export function formatQueueNumber(angka) {
   return AWALAN + String(angka).padStart(PANJANG_DIGIT, "0");
@@ -97,8 +96,8 @@ export function takeQueue() {
     completedAt: null,
   };
   /* Selalu ditambahkan di akhir, sehingga daftar tetap tersusun menurut
-waktu pembuatan. Urutan inilah yang dipakai callNext untuk menemukan
-antrean tertua tanpa perlu menyortir ulang. */
+    waktu pembuatan. Urutan inilah yang dipakai callNext untuk menemukan
+    antrean tertua tanpa perlu menyortir ulang. */
   state.queues.push(queue);
   state.myQueueId = queue.id;
   simpan();
@@ -114,7 +113,7 @@ export function callNext() {
     };
   }
   /* Hanya boleh ada satu antrean CALLED. Bila petugas memanggil berikutnya
-sementara masih ada yang dipanggil, yang lama dianggap selesai. */
+    sementara masih ada yang dipanggil, yang lama dianggap selesai. */
   const sedangDipanggil = state.queues.find(
     (queue) => queue.status === STATUS.CALLED,
   );
