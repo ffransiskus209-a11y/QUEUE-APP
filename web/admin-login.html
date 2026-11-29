@@ -6,6 +6,7 @@
     <title>Masuk sebagai Petugas — QueueApp</title>
     <meta name="description" content="Halaman masuk untuk petugas QueueApp." />
   </head>
+
   <body>
     <a href="#konten-utama">Lewati ke konten utama</a>
     <header>
@@ -30,15 +31,27 @@ Minggu 13 : form ini mengirim POST /api/auth/login, password diverifikasi
 terhadap hash, lalu token diterbitkan.
 Sampai saat itu, form belum melakukan apa pun.
 -->
-      <form action="admin-dashboard.html" method="post">
+      <!--
+novalidate mematikan gelembung pesan bawaan peramban, supaya
+JavaScript dapat menampilkan pesan sendiri di satu tempat yang
+konsisten. Atribut required dan type="email" TETAP dipasang: keduanya
+tetap menjadi sumber kebenaran aturan, tetap dibaca pembaca layar,
+dan tetap menyalakan gaya :user-invalid dari Minggu 04.
+-->
+      <form
+        id="form-masuk"
+        action="admin-dashboard.html"
+        method="post"
+        novalidate
+      >
         <fieldset>
           <legend>Kredensial petugas</legend>
           <!--
-          Wadah pesan kesalahan, kosong sampai ada kesalahan sungguhan.
-          role="alert" membuat isinya diumumkan pembaca layar begitu terisi,
-          tanpa memindahkan fokus pengguna. Selama kosong, CSS
-          menyembunyikannya lewat :empty sehingga tidak menyisakan ruang.
-        -->
+Wadah pesan kesalahan, kosong sampai ada kesalahan sungguhan.
+role="alert" membuat isinya diumumkan pembaca layar begitu terisi,
+tanpa memindahkan fokus pengguna. Selama kosong, CSS
+menyembunyikannya lewat :empty sehingga tidak menyisakan ruang.
+-->
           <p class="pesan-galat" role="alert"></p>
           <p>
             <label for="email">Email</label>
