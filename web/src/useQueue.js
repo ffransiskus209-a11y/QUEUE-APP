@@ -37,37 +37,45 @@ export function useQueue() {
   async function jalankan(aksi) {
     setSibuk(true);
     setPesan("");
+    let hasil = null;
     try {
-      const antrean = await aksi();
+      hasil = await aksi();
+    } catch (galat) {
+      setPesan(galat.message);
+    }
+
+    /* Daftar diambil ulang apa pun hasil aksinya — yang berhasil mengubah
+    isinya, dan yang ditolak perlu memastikan layar tidak menampilkan
+    tebakan. */
+    try {
       setMuatan({
         status: "siap",
         antrean: await ambilDaftarAntrean(),
         galat: null,
       });
-      return antrean;
-    } catch (galat) {
-      setPesan(galat.message);
-      return null;
-    } finally {
-      setSibuk(false);
+    } catch {
+      /* Gagal menyegarkan tidak membatalkan aksi yang sudah terjadi.
+      Yang di layar hanya tertinggal sesaat, dan tombol "Coba lagi" pada
+      keadaan galat tetap tersedia. */
     }
+
+    setSibuk(false);
+    return hasil;
   }
+
   async function ambilNomor() {
     const dibuat = await jalankan(() => buatAntrean());
     if (!dibuat) return;
     setIdSaya(dibuat.id);
     simpanNomorSaya(dibuat.id);
   }
+
   return {
-    status: muatan.status,
-    antrean: muatan.antrean,
-    galat: muatan.galat,
-    nomorSaya: idSaya === null ? null : findQueue(muatan.antrean, idSaya),
+    muatan,
     pesan,
     sibuk,
-    muatUlang,
+    idSaya,
     ambilNomor,
-    panggilBerikutnya: () => jalankan(() => panggilAntreanBerikutnya()),
-    selesaikan: (id) => jalankan(() => selesaikanAntrean(id)),
+    muatUlang,
   };
 }
