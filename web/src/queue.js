@@ -98,6 +98,24 @@ export function takeQueue(state) {
   };
 }
 export function callNext(state) {
+  /* Ditemukan pada review Minggu 08.
+  Sampai Minggu 07 fungsi ini mengerjakan dua perubahan dalam satu aksi:
+  antrean yang sedang dipanggil ditutup diam-diam, lalu antrean tertua
+  mulai dipanggil. Terasa praktis, tetapi FR-06 menuliskan syaratnya
+  dengan jelas — "satu aksi mengubah tepat satu antrean" — dan akibatnya
+  nyata: completedAt terisi padahal petugas tidak pernah menekan
+  "Selesaikan", sehingga catatan waktu selesai tidak dapat dipercaya.
+  Sekarang keduanya dipisahkan. Selama masih ada antrean CALLED,
+  memanggil berikutnya ditolak; petugas menyelesaikannya lebih dulu.
+  Dengan begitu setiap perubahan status punya satu aksi yang menyebabkannya. */
+  const sedangDipanggil = currentCalled(state);
+  if (sedangDipanggil) {
+    return {
+      ok: false,
+      code: "QUEUE_ALREADY_CALLED",
+      message: `Antrean ${sedangDipanggil.queueNumber} masih dipanggil. Selesaikan lebih dulu.`,
+    };
+  }
   const target = nextInLine(state);
   if (!target) {
     return {
@@ -106,25 +124,26 @@ export function callNext(state) {
       message: "Tidak ada antrean yang menunggu.",
     };
   }
+  if (!boleh(target.status, STATUS.CALLED)) {
+    return {
+      ok: false,
+      code: "INVALID_TRANSITION",
+      message: `Antrean berstatus ${target.status} tidak dapat dipanggil.`,
+    };
+  }
   const waktu = sekarang();
-  /* Satu kali map menangani dua perubahan sekaligus: antrean yang sedang
-    dipanggil ditutup, dan antrean tertua mulai dipanggil. Baris yang tidak
-    berubah dikembalikan apa adanya. */
-  const queues = state.queues.map((queue) => {
-    if (queue.status === STATUS.CALLED) {
-      return { ...queue, status: STATUS.COMPLETED, completedAt: waktu };
-    }
-    if (queue.id === target.id) {
-      return { ...queue, status: STATUS.CALLED, calledAt: waktu };
-    }
-    return queue;
-  });
+  const queues = state.queues.map((queue) =>
+    queue.id === target.id
+      ? { ...queue, status: STATUS.CALLED, calledAt: waktu }
+      : queue,
+  );
   return {
     ok: true,
     state: { ...state, queues },
     queue: queues.find((queue) => queue.id === target.id),
   };
 }
+
 export function completeQueue(state, id) {
   const target = state.queues.find((queue) => queue.id === id);
   if (!target) {
@@ -142,14 +161,15 @@ export function completeQueue(state, id) {
     };
   }
   const waktu = sekarang();
+  /* Hanya satu baris yang berubah. Sisanya dikembalikan apa adanya. */
   const queues = state.queues.map((queue) =>
-    queue.id === id
-      ? { ...queue, status: STATUS.COMPLETED, completedAt: waktu }
+    queue.id === target.id
+      ? { ...queue, status: STATUS.CALLED, calledAt: waktu }
       : queue,
   );
   return {
     ok: true,
     state: { ...state, queues },
-    queue: queues.find((queue) => queue.id === id),
+    queue: queues.find((queue) => queue.id === target.id),
   };
 }
