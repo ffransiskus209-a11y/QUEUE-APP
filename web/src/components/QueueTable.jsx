@@ -10,7 +10,7 @@ function SelWaktu({ iso }) {
         </td>
     );
 }
-export default function QueueTable({ antrean, onSelesaikan }) {
+export default function QueueTable({ antrean, sibuk, onSelesaikan }) {
     return (
         <section id="daftar-antrean" aria-labelledby="judul-daftar">
             <h2 id="judul-daftar">Daftar Antrean</h2>
@@ -39,21 +39,19 @@ export default function QueueTable({ antrean, onSelesaikan }) {
                                     {/* data-status inilah yang diwarnai dan diberi bentuk oleh
 CSS Minggu 04 — nilainya sama persis dengan status pada
 model data. */}
-                                    <td>
-                                        <span data-status={baris.status}>{baris.status}</span>
-                                    </td>
+                                    <td data-status={baris.status}>{baris.status}</td>
                                     <SelWaktu iso={baris.createdAt} />
                                     <SelWaktu iso={baris.calledAt} />
-                                    <SelWaktu iso={baris.finishedAt} />
+                                    <SelWaktu iso={baris.completedAt} />
                                     <td>
-                                        {baris.status !== STATUS.SELESAI && (
+                                        {baris.status === STATUS.CALLED ? (
                                             <button
                                                 type="button"
                                                 onClick={() => onSelesaikan(baris.id)}
                                             >
                                                 Selesaikan
                                             </button>
-                                        )}
+                                        ) : null}
                                     </td>
                                 </tr>
                             ))
