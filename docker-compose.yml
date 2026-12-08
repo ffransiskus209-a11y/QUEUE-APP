@@ -7,7 +7,7 @@ services:
       MYSQL_USER: queueapp
       MYSQL_PASSWORD: queueapp
     ports:
-      - "3306:3306"
+      - "3307:3306" # ← ubah dari "3306:3306" menjadi "3307:3306"
     volumes:
       - mysql-data:/var/lib/mysql
       - ./database:/docker-entrypoint-initdb.d
