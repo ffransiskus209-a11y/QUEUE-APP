@@ -1,138 +1,42 @@
-# QueueApp — development environment
-#
-# Tiga service, sesuai arsitektur di docs/requirements.md:
-# mysql  → database
-# server → API
-# web    → client browser
-#
-# Nilai variabel dibaca dari file .env (salin dari .env.example).
-#
-# Perintah dasar:
-#   docker compose up -d      menjalankan seluruh service
-#   docker compose ps         melihat status service
-#   docker compose logs -f    melihat log
-#   docker compose down       menghentikan service
-
 services:
-  # --------------------------------------------------------------------------
-  # Database. Schema-nya belum ada — itu pekerjaan Minggu 10.
-  # Untuk sekarang container ini hanya perlu hidup dan siap menerima koneksi.
-  # --------------------------------------------------------------------------
   mysql:
     image: mysql:8.0
-    container_name: queueapp-mysql
-    restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
-      MYSQL_DATABASE: ${DB_NAME}
-      MYSQL_USER: ${DB_USER}
-      MYSQL_PASSWORD: ${DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: queueapp
+      MYSQL_USER: queueapp
+      MYSQL_PASSWORD: queueapp
     ports:
-      # host:container — port host dibuat berbeda agar tidak bentrok
-      # dengan MySQL yang mungkin sudah terpasang di komputer sendiri.
-      - "${DB_HOST_PORT}:3306"
+      - "3307:3306" # ← ubah dari "3306:3306" menjadi "3307:3306"
     volumes:
-      # Named volume: data tetap ada walaupun container dihapus.
-      - mysql_data:/var/lib/mysql
-    networks:
-      - queueapp
+      - mysql-data:/var/lib/mysql
+      - ./database:/docker-entrypoint-initdb.d
+    healthcheck:
+      test:
+        ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-proot"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
 
-  # --------------------------------------------------------------------------
-  # API. Sejak Minggu 09 berupa aplikasi Express sungguhan, menggantikan
-  # placeholder Node tanpa dependency yang dipakai sejak Minggu 01.
-  # Datanya masih tiruan — koneksi MySQL masuk pada Minggu 10.
-  # --------------------------------------------------------------------------
   server:
-    # Alpine (musl), berbeda dengan service web yang memakai Bookworm (glibc).
-    # Boleh berbeda karena dependency server seluruhnya JavaScript murni:
-    # Express tidak memuat binary native, jadi tidak ada yang bisa salah varian.
-    image: node:20-alpine
-    container_name: queueapp-server
-    restart: unless-stopped
-    working_dir: /app
-    # Pola yang sama dengan service web: dependency dipasang hanya ketika
-    # package-lock.json berubah, lalu dev server dijalankan.
-    #
-    # `node --watch` (di balik npm run dev) menyalakan ulang server setiap kali
-    # berkas di src/ disimpan. Ia bawaan Node, jadi nodemon tidak diperlukan.
-    command: >-
-      sh -c "cmp -s package-lock.json node_modules/.terpasang ||
-      { npm ci --no-audit --no-fund && cp package-lock.json node_modules/.terpasang; };
-      npm run dev"
+    build: ./server
+    ports:
+      - "3001:3000"
     environment:
-      NODE_ENV: ${NODE_ENV}
+      NODE_ENV: development
       PORT: 3000
-      DB_HOST: ${DB_HOST}
+      DB_HOST: mysql
       DB_PORT: 3306
-      DB_NAME: ${DB_NAME}
-      DB_USER: ${DB_USER}
-      DB_PASSWORD: ${DB_PASSWORD}
-    ports:
-      - "${SERVER_PORT}:3000"
+      DB_NAME: queueapp
+      DB_USER: queueapp
+      DB_PASSWORD: queueapp
+    depends_on:
+      mysql:
+        condition: service_healthy
     volumes:
-      # Bind mount: file di folder server/ langsung terbaca di dalam container.
       - ./server:/app
-      # Volume anonim untuk node_modules, alasannya sama dengan service web:
-      # tanpa ini folder node_modules dari host — yang mungkin kosong, atau
-      # berisi hasil pemasangan untuk sistem operasi lain — menutupi hasil
-      # npm ci di dalam container.
       - /app/node_modules
-    depends_on:
-      - mysql
-    networks:
-      - queueapp
-
-  # --------------------------------------------------------------------------
-  # Client. Minggu 01 masih HTML statis yang dilayani nginx.
-  # Vite masuk pada Minggu 06 dan akan menggantikan konfigurasi ini.
-  # --------------------------------------------------------------------------
-  # dev server Vite, menggantikan nginx yang sebelumnya melayani HTML statis.
-  #
-  # Vite melayani berkas sumber langsung dan menyuntikkan perubahan ke
-  # peramban tanpa memuat ulang halaman (hot module replacement), jadi tidak
-  # ada langkah build selama pengembangan.
-  # --------------------------------------------------------------------------
-  web:
-    # Bookworm (glibc), bukan Alpine (musl). Dependency Vite memuat binary
-    # native — rolldown dan lightningcss — yang varian glibc dan musl-nya
-    # berbeda. package-lock.json dibuat di lingkungan glibc, jadi image
-    # glibc membuat container dan lockfile sepakat.
-    image: node:20-bookworm-slim
-    container_name: queueapp-web
-    restart: unless-stopped
-    working_dir: /app
-    # npm ci memasang persis isi package-lock.json — lebih cepat dan lebih
-    # dapat diulang daripada npm install. Ia dijalankan hanya ketika perlu:
-    # salinan package-lock.json ditinggalkan di dalam volume node_modules, dan
-    # selama isinya masih sama persis, pemasangan dilewati sehingga container
-    # hidup dalam hitungan detik.
-    #
-    # Yang dibandingkan adalah lockfile, bukan sekadar ada-tidaknya folder
-    # node_modules. Menambah dependency — react-router-dom pada Minggu 07, dan
-    # yang menyusul pada minggu berikutnya — mengubah lockfile tetapi tidak
-    # mengosongkan volume. Tanpa perbandingan ini, container yang sudah ada
-    # tetap berjalan memakai dependency lama dan menyisakan halaman kosong
-    # yang sulit ditebak sebabnya.
-    command: >-
-      sh -c "cmp -s package-lock.json node_modules/.terpasang ||
-      { npm ci --no-audit --no-fund && cp package-lock.json node_modules/.terpasang; };
-      npm run dev"
-    ports:
-      - "${WEB_PORT}:5173"
-    volumes:
-      - ./web:/app
-      # Volume anonim untuk node_modules. Tanpa ini, folder kosong dari host
-      # akan menutupi hasil npm install di dalam container — dan dependency
-      # yang dikompilasi untuk Linux tidak selalu cocok dengan host.
-      - /app/node_modules
-    depends_on:
-      - server
-    networks:
-      - queueapp
 
 volumes:
-  mysql_data:
-
-networks:
-  queueapp:
-    driver: bridge
+  mysql-data:
